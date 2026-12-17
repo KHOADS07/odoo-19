@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0-G0",
+  "created_at": "2026-12-17T19:44:05.303994",
+  "seed": 42,
+  "g0_verification": {
+    "ACC-AI-01": {
+      "total_contexts": 600,
+      "test_contexts": 112,
+      "total_pairs": 6000,
+      "hard_negative_ratio": 0.3,
+      "split_strategy": "GroupSplit by group_entity & context_id (zero overlap)"
+    },
+    "ACC-AI-02": {
+      "total_series": 24,
+      "max_weeks": 116,
+      "rolling_folds": 3,
+      "test_horizon_weeks": 12,
+      "split_strategy": "Chronological holdout (last 12 weeks) + 3 rolling-origin folds"
+    }
+  },
+  "files": {
+    "recon_train.csv": {
+      "rows": 3920,
+      "sha256": "cc2a7d1a7b19899796d7f86026cc8e832838cb371a292060583c35c279a7e0cb"
+    },
+    "recon_val.csv": {
+      "rows": 960,
+      "sha256": "a141b8c0c701ab66471b3bd9dd0532764bdef4d0ca30eab888c56fac7ed14fad"
+    },
+    "recon_test.csv": {
+      "rows": 1120,
+      "sha256": "6d96fdbee43b5a0d46d80409ff5ab6b5383f36e3affcfc05ff9d64abb3166cfb"
+    },
+    "cashflow_train.csv": {
+      "rows": 2345,
+      "sha256": "b2acff7924603cc9a7b84700cb14148f3308e4503231ab29b1bc85733590b431"
+    },
+    "cashflow_test.csv": {
+      "rows": 288,
+      "sha256": "638dc8769280c036772447a978431af161ecc52a575490576d960ac2ac2ff354"
+    }
+  }
+}

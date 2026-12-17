@@ -1,5 +1,38 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
+        <!-- Category -->
+        <record id="module_category_erp_accounting_student" model="ir.module.category">
+            <field name="name">ERP Accounting Student</field>
+            <field name="description">Quản lý phân quyền cho module Kế toán sinh viên</field>
+            <field name="sequence">10</field>
+        </record>
+
+        <!-- Group cơ sở (theo đúng yêu cầu PM-16) -->
+        <record id="group_student" model="res.groups">
+            <field name="name">ERP Accounting Student (Base)</field>
+            <field name="category_id" ref="module_category_erp_accounting_student"/>
+        </record>
+
+        <!-- Group 1: Kế toán viên (KTV) -->
+        <record id="group_accounting_staff" model="res.groups">
+            <field name="name">Kế toán viên</field>
+            <field name="category_id" ref="module_category_erp_accounting_student"/>
+            <field name="implied_ids" eval="[(4, ref('group_student')), (4, ref('account.group_account_invoice'))]"/>
+        </record>
+
+        <!-- Group 2: Kế toán trưởng (KTT) - kế thừa KTV -->
+        <record id="group_accounting_manager" model="res.groups">
+            <field name="name">Kế toán trưởng</field>
+            <field name="category_id" ref="module_category_erp_accounting_student"/>
+            <field name="implied_ids" eval="[(4, ref('group_accounting_staff')), (4, ref('account.group_account_manager'))]"/>
+        </record>
+
+        <!-- Group 3: Kiểm soát viên (KSV) - chỉ xem / kiểm tra -->
+        <record id="group_accounting_auditor" model="res.groups">
+            <field name="name">Kiểm soát viên</field>
+            <field name="category_id" ref="module_category_erp_accounting_student"/>
+            <field name="implied_ids" eval="[(4, ref('group_student')), (4, ref('account.group_account_readonly'))]"/>
+        </record>
     </data>
 </odoo>

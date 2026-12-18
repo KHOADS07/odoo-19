@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- 1. Hai công ty mẫu (A và B) -->
+        <record id="demo_company_a" model="res.company">
+            <field name="name">Công ty Mẫu A (QA)</field>
+        </record>
+        <record id="demo_company_b" model="res.company">
+            <field name="name">Công ty Mẫu B (QA)</field>
+        </record>
+
+        <!-- 2. Tài khoản kế toán mẫu cho từng công ty -->
+        <record id="demo_acc_cash_a" model="account.account">
+            <field name="name">Tiền mặt QA - Công ty A</field>
+            <field name="code">111199</field>
+            <field name="account_type">asset_cash</field>
+            <field name="company_ids" eval="[(4, ref('demo_company_a'))]"/>
+        </record>
+        <record id="demo_acc_receivable_a" model="account.account">
+            <field name="name">Phải thu KH QA - Công ty A</field>
+            <field name="code">131199</field>
+            <field name="account_type">asset_receivable</field>
+            <field name="reconcile" eval="True"/>
+            <field name="company_ids" eval="[(4, ref('demo_company_a'))]"/>
+        </record>
+        <record id="demo_acc_cash_b" model="account.account">
+            <field name="name">Tiền mặt QA - Công ty B</field>
+            <field name="code">111299</field>
+            <field name="account_type">asset_cash</field>
+            <field name="company_ids" eval="[(4, ref('demo_company_b'))]"/>
+        </record>
+
+        <!-- 3. Đối tác / khách hàng mẫu -->
+        <record id="demo_partner_a" model="res.partner">
+            <field name="name">Khách hàng Mẫu A (QA)</field>
+            <field name="company_id" ref="demo_company_a"/>
+        </record>
+        <record id="demo_partner_b" model="res.partner">
+            <field name="name">Khách hàng Mẫu B (QA)</field>
+            <field name="company_id" ref="demo_company_b"/>
+        </record>
+
+        <!-- 4. User A (Kế toán viên - Công ty A) -->
+        <record id="demo_user_a" model="res.users">
+            <field name="name">User A - Kế toán viên (QA)</field>
+            <field name="login">qa_user_a</field>
+            <field name="password">QaUserA@2026</field>
+            <field name="company_id" ref="demo_company_a"/>
+            <field name="company_ids" eval="[(4, ref('demo_company_a'))]"/>
+            <field name="group_ids" eval="[
+                (4, ref('base.group_user')),
+                (4, ref('erp_accounting_student.group_accounting_staff'))
+            ]"/>
+        </record>
+
+        <!-- 5. User B (Kế toán trưởng - Công ty B) -->
+        <record id="demo_user_b" model="res.users">
+            <field name="name">User B - Kế toán trưởng (QA)</field>
+            <field name="login">qa_user_b</field>
+            <field name="password">QaUserB@2026</field>
+            <field name="company_id" ref="demo_company_b"/>
+            <field name="company_ids" eval="[(4, ref('demo_company_b'))]"/>
+            <field name="group_ids" eval="[
+                (4, ref('base.group_user')),
+                (4, ref('erp_accounting_student.group_accounting_manager'))
+            ]"/>
+        </record>
+
+        <!-- 6. User C (Kiểm soát viên - chỉ xem, Công ty A) -->
+        <record id="demo_user_auditor" model="res.users">
+            <field name="name">User C - Kiểm soát viên (QA)</field>
+            <field name="login">qa_auditor</field>
+            <field name="password">QaAuditor@2026</field>
+            <field name="company_id" ref="demo_company_a"/>
+            <field name="company_ids" eval="[(4, ref('demo_company_a'))]"/>
+            <field name="group_ids" eval="[
+                (4, ref('base.group_user')),
+                (4, ref('erp_accounting_student.group_accounting_auditor'))
+            ]"/>
+        </record>
+    </data>
+</odoo>

@@ -10,7 +10,9 @@
         "security/ir.model.access.csv",
         "security/rules.xml",
     ],
-    "demo": [],
+    "demo": [
+        "demo/demo_master_data.xml",
+    ],
     "installable": True,
     "application": False,
 }

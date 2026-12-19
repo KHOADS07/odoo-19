@@ -21,7 +21,7 @@
 
 - **Tài khoản mẫu:** `111199` (Tiền mặt A), `131199` (Phải thu A), `111299` (Tiền mặt B).
 - **Khách hàng mẫu:** Khách hàng Mẫu A (QA), Khách hàng Mẫu B (QA).
-- **Dữ liệu AI:** Tham chiếu `ai_research/data_manifest.json` (`recon_test.csv`, `cashflow_test.csv`).
+- **Dữ liệu AI:** Tham chiếu `ai_research/data_manifest.json` (`ai_research/data/recon_test.csv`, `ai_research/data/cashflow_test.csv`).
 
 ## 3. Chiến lược kiểm thử
 - **Unit & Security Test:** Viết bằng `TransactionCase` của Odoo trong `custom_addons/erp_accounting_student/tests/`.

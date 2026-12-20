@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Odoo local config & backups (do not commit secrets or DB dumps)
+config/odoo.conf

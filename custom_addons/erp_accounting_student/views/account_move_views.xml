@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_inherit_erp_accounting_student" model="ir.ui.view">
+        <field name="name">account.move.form.inherit.erp.accounting.student</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <!-- 1. Thêm 3 nút hành động trên header -->
+            <xpath expr="//header" position="inside">
+                <!-- Gửi duyệt: KTV & KTT thấy khi bút toán đang nháp -->
+                <button name="action_submit_review"
+                        string="Gửi duyệt"
+                        type="object"
+                        class="btn-primary"
+                        groups="erp_accounting_student.group_accounting_staff,erp_accounting_student.group_accounting_manager"
+                        invisible="state != 'draft' or review_state != 'draft'"/>
+
+                <!-- Duyệt & Ghi sổ: chỉ KTT thấy khi đang chờ duyệt -->
+                <button name="action_approve_and_post"
+                        string="Duyệt &amp; Ghi sổ"
+                        type="object"
+                        class="btn-primary"
+                        groups="erp_accounting_student.group_accounting_manager"
+                        invisible="state != 'draft' or review_state != 'submitted'"/>
+
+                <!-- Tạo bút toán điều chỉnh: KTV & KTT thấy khi đã ghi sổ -->
+                <button name="action_create_adjustment_entry"
+                        string="Tạo bút toán điều chỉnh"
+                        type="object"
+                        class="btn-secondary"
+                        groups="erp_accounting_student.group_accounting_staff,erp_accounting_student.group_accounting_manager"
+                        invisible="state != 'posted'"/>
+            </xpath>
+
+            <!-- 2. Hiển thị trạng thái review riêng trên header -->
+            <xpath expr="//header/field[@name='state']" position="before">
+                <field name="review_state"
+                       widget="statusbar"
+                       statusbar_visible="draft,submitted,approved"
+                       groups="erp_accounting_student.group_student"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

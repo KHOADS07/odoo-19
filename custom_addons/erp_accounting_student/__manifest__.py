@@ -9,6 +9,7 @@
         "security/groups.xml",
         "security/ir.model.access.csv",
         "security/rules.xml",
+        "views/account_move_views.xml",
     ],
     "demo": [
         "demo/demo_master_data.xml",

@@ -35,8 +35,6 @@
 | Target tương lai       | `actual_inflow`, `actual_outflow`, `closing_balance`                       | `float`                     | Tổng thu, chi và số dư thực tế các tuần t+1 ... t+12               |
 | Phân tách kiểm thử   | `rolling_fold`                                                                 | `int (0..3)`                | Nhãn 3 rolling-origin folds trong `cashflow_train.csv`                  |
 
-
-
 ## ACC-FR-01: Thiết kế mở rộng account.move / account.move.line & vòng đời bút toán
 
 ### 1. Đối chiếu thực tế Odoo 19.0
@@ -44,8 +42,8 @@
 - **Model gốc:** `account.move` (Journal Entry), `account.move.line` (Journal Item)
 - **Nguyên tắc:** Không ghi đè `state` core của Odoo; không tạo bảng song song thay thế chứng từ native.
 - **XML ID tham chiếu:**
-  - Form view `account.move`- [Journal Entry](account.view_move_line_form)
-  - List/Tree view: [account.move.list](account.view_move_tree) 
+  - Form view `account.move`- "account.view_move_form"
+  - List/Tree view: account.move.list - "account.view_move_tree"
 - **Các field native quan trọng đã đối chiếu:**
   - `account.move`: `state` (Selection: `draft`, `posted`, `cancel`), `name`, `date`, `journal_id`, `company_id`, `currency_id`, `line_ids`, `reversed_entry_id`
   - `account.move.line`: `move_id`, `account_id`, `debit`, `credit`, `balance`, `amount_currency`, `currency_id`, `date`
@@ -58,8 +56,6 @@
 | `x_approved_by`          | Many2one (`res.users`)    | Người duyệt bút toán (readonly, tracking).                                                                                                                                                                                    |
 | `x_snapshot_version`     | Integer                     | Mặc định `1`. Tăng version mỗi khi gửi duyệt lại / kiểm soát đồng thời (optimistic lock).                                                                                                                           |
 | `x_adjustment_origin_id` | Many2one (`account.move`) | Liên kết bút toán điều chỉnh mới về bút toán gốc đã `posted`<br />Đề xuất dùng mới hoặc tái sử dụng reversed_entry_id của Odoo để liên kết bút toán điều chỉnh về bút toán gốc đã posted. |
-
-(nếu muốn giữ các field đó thì cho hẳn vào bảng làm dòng riêng, không thì bỏ).
 
 ### 3. Sơ đồ chuyển trạng thái (Song song `state` core vs `x_review_state`):
 
@@ -75,3 +71,4 @@
 - **Idempotency & đồng thời:** Khóa dòng bản ghi (`SELECT ... FOR UPDATE`) và kiểm tra `x_snapshot_version` khi duyệt. Hai request duyệt cùng lúc chỉ 1 request ghi sổ và cấp số bút toán thành công trong cùng 1 transaction.
 - **Bảo vệ bản đã ghi sổ:** Chặn `write()`/`unlink()` trực tiếp trên bản `state = posted`; điều chỉnh phải tạo bút toán mới có liên kết bản gốc.
 - **Khóa kỳ (`locked`):** Chặn tạo mới/sửa ngày/ghi sổ vào kỳ kế toán đã khóa.
+- Chặn người lập tự duyệt chứng từ của mình: (VD: create_uid != x_approved_by)

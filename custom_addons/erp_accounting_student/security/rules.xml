@@ -13,7 +13,19 @@
             <field name="perm_unlink" eval="False"/>
         </record>
 
-        <!-- 2. Kế toán viên (KTV): chỉ sửa/xóa bút toán nháp (chặn bút toán đã posted) -->
+        <!-- 2. Kế toán viên (KTV): đọc toàn bộ account.move trong phạm vi công ty (gồm cả posted) -->
+        <record id="rule_account_move_staff_read_all" model="ir.rule">
+            <field name="name">Account Move: KTV đọc toàn bộ trong công ty</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="groups" eval="[(4, ref('erp_accounting_student.group_accounting_staff'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- 3. Kế toán viên (KTV): chỉ sửa/xóa bút toán nháp (chặn bút toán đã posted) -->
         <record id="rule_account_move_staff_draft_only" model="ir.rule">
             <field name="name">Account Move: KTV chỉ sửa/xóa bút toán nháp</field>
             <field name="model_id" ref="account.model_account_move"/>
@@ -25,7 +37,7 @@
             <field name="perm_unlink" eval="True"/>
         </record>
 
-        <!-- 3. Quy tắc multi-company cho account.move -->
+        <!-- 4. Quy tắc multi-company cho account.move -->
         <record id="rule_account_move_multi_company" model="ir.rule">
             <field name="name">Account Move: Multi-company</field>
             <field name="model_id" ref="account.model_account_move"/>

@@ -1,15 +1,47 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <data noupdate="1">
-        <!--
-            Multi-company record rules (company_id) sẽ được khai báo tại đây
-            khi các model nghiệp vụ (ACC-FR-01 -> 07) được tạo.
-            Mẫu chuẩn:
-            <record id="rule_model_name_multi_company" model="ir.rule">
-                <field name="name">Model Name: multi-company</field>
-                <field name="model_id" ref="model_ten_model"/>
-                <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-            </record>
-        -->
+    <data noupdate="0">
+        <!-- 1. Kiểm soát viên (KSV): chỉ đọc trên account.move -->
+        <record id="rule_account_move_auditor_readonly" model="ir.rule">
+            <field name="name">Account Move: KSV chỉ đọc</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="groups" eval="[(4, ref('erp_accounting_student.group_accounting_auditor'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- 2. Kế toán viên (KTV): đọc toàn bộ account.move trong phạm vi công ty (gồm cả posted) -->
+        <record id="rule_account_move_staff_read_all" model="ir.rule">
+            <field name="name">Account Move: KTV đọc toàn bộ trong công ty</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="groups" eval="[(4, ref('erp_accounting_student.group_accounting_staff'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- 3. Kế toán viên (KTV): chỉ sửa/xóa bút toán nháp (chặn bút toán đã posted) -->
+        <record id="rule_account_move_staff_draft_only" model="ir.rule">
+            <field name="name">Account Move: KTV chỉ sửa/xóa bút toán nháp</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="groups" eval="[(4, ref('erp_accounting_student.group_accounting_staff'))]"/>
+            <field name="domain_force">[('state', '=', 'draft')]</field>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- 4. Quy tắc multi-company cho account.move -->
+        <record id="rule_account_move_multi_company" model="ir.rule">
+            <field name="name">Account Move: Multi-company</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
     </data>
 </odoo>

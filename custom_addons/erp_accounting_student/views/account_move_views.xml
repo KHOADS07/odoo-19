@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_inherit_erp_accounting_student" model="ir.ui.view">
+        <field name="name">account.move.form.inherit.erp.accounting.student</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <!-- 1. Thêm các nút hành động trên header -->
+            <xpath expr="//header" position="inside">
+                <!-- Gửi duyệt: KTV & KTT thấy khi đang nháp -->
+                <button name="action_submit_review"
+                        string="Gửi duyệt"
+                        type="object"
+                        class="btn-primary"
+                        groups="erp_accounting_student.group_accounting_staff,erp_accounting_student.group_accounting_manager"
+                        invisible="state != 'draft' or x_review_state != 'draft'"/>
+
+                <!-- Duyệt & Ghi sổ: chỉ KTT thấy khi chờ duyệt -->
+                <button name="action_approve_and_post"
+                        string="Duyệt &amp; Ghi sổ"
+                        type="object"
+                        class="btn-primary"
+                        groups="erp_accounting_student.group_accounting_manager"
+                        invisible="state != 'draft' or x_review_state != 'submitted'"/>
+
+                <!-- Từ chối duyệt: chỉ KTT thấy khi chờ duyệt -->
+                <button name="action_reject_review"
+                        string="Từ chối duyệt"
+                        type="object"
+                        class="btn-secondary"
+                        groups="erp_accounting_student.group_accounting_manager"
+                        invisible="state != 'draft' or x_review_state != 'submitted'"/>
+
+                <!-- Tạo bút toán điều chỉnh: KTV & KTT thấy khi đã ghi sổ -->
+                <button name="action_create_adjustment_entry"
+                        string="Tạo bút toán điều chỉnh"
+                        type="object"
+                        class="btn-secondary"
+                        groups="erp_accounting_student.group_accounting_staff,erp_accounting_student.group_accounting_manager"
+                        invisible="state != 'posted'"/>
+            </xpath>
+
+            <!-- 2. Hiển thị trạng thái review riêng trên header -->
+            <xpath expr="//header/field[@name='state']" position="before">
+                <field name="x_review_state"
+                       widget="statusbar"
+                       statusbar_visible="draft,submitted,approved,rejected"
+                       groups="erp_accounting_student.group_student"/>
+            </xpath>
+
+            <!-- 3. Hiển thị readonly x_approved_by và x_adjustment_origin_id trên form -->
+            <xpath expr="//sheet/group" position="inside">
+                <group string="Thông tin kiểm soát &amp; điều chỉnh"
+                       groups="erp_accounting_student.group_student">
+                    <field name="x_approved_by" readonly="1"/>
+                    <field name="x_adjustment_origin_id" readonly="1"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

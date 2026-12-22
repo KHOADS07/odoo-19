@@ -51,3 +51,9 @@
 | Thời gian & Tài khoản | `ledger_date`, `account_code`, `account_type`                                              | `date`, `string`                      | Ngày ghi sổ (`<= cutoff_date`), mã và nhóm tài khoản (`asset_cash`, `asset_receivable`, `liability_payable`) |
 | Đối tác & Giá trị   | `partner_id`, `partner_name`, `currency`, `debit`, `credit`, `amount_residual`       | `int`, `string`, `float`            | Thông tin đối tác, loại tiền tệ, số phát sinh Nợ/Có và số dư mở chưa đối soát                            |
 | Diễn giải & Audit      | `description`, `write_date`                                                                  | `string`, `datetime`                  | Diễn giải gộp từ chứng từ/dòng bút toán và dấu vết cập nhật cuối cùng                                       |
+
+### FR-01 Backend Validation & Approval Contract (custom_addons/erp_accounting_student/models/account_move.py)
+- Fields chuan hoa: x_review_state (draft, submitted, approved, rejected), x_snapshot_version, x_adjustment_origin_id, x_approved_by.
+- Maker-Checker va luong duyet: action_approve_and_post() chan tu phe duyet (move.create_uid == self.env.user), khoa FOR UPDATE, kiem tra hash snapshot, gan x_approved_by; ho tro action_reject_review() va action_reopen_draft().
+- Kiem tra ky va can doi: _check_period_open() khong dung sudo(), _check_balanced_server() theo currency.rounding.
+- Chan sua/xoa ban ghi posted: write() chan sua truong khoa va ha trang thai duyet; unlink() chan xoa posted, submitted, approved.

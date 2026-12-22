@@ -35,8 +35,6 @@
 | Target tương lai       | `actual_inflow`, `actual_outflow`, `closing_balance`                       | `float`                     | Tổng thu, chi và số dư thực tế các tuần t+1 ... t+12               |
 | Phân tách kiểm thử   | `rolling_fold`                                                                 | `int (0..3)`                | Nhãn 3 rolling-origin folds trong `cashflow_train.csv`                  |
 
----
-
 ## 3. Dịch vụ Trích xuất Snapshot Sổ cái từ Odoo 19 (`PM-23` / `FR-01 AI`)
 
 - **Truy vết:** `ACC-FR-01` → `ACC-AI-01` (`custom_addons/erp_accounting_student/models/ai_data_extractor.py`).
@@ -52,8 +50,41 @@
 | Đối tác & Giá trị   | `partner_id`, `partner_name`, `currency`, `debit`, `credit`, `amount_residual`       | `int`, `string`, `float`            | Thông tin đối tác, loại tiền tệ, số phát sinh Nợ/Có và số dư mở chưa đối soát                            |
 | Diễn giải & Audit      | `description`, `write_date`                                                                  | `string`, `datetime`                  | Diễn giải gộp từ chứng từ/dòng bút toán và dấu vết cập nhật cuối cùng                                       |
 
-### FR-01 Backend Validation & Approval Contract (custom_addons/erp_accounting_student/models/account_move.py)
-- Fields chuan hoa: x_review_state (draft, submitted, approved, rejected), x_snapshot_version, x_adjustment_origin_id, x_approved_by.
-- Maker-Checker va luong duyet: action_approve_and_post() chan tu phe duyet (move.create_uid == self.env.user), khoa FOR UPDATE, kiem tra hash snapshot, gan x_approved_by; ho tro action_reject_review() va action_reopen_draft().
-- Kiem tra ky va can doi: _check_period_open() khong dung sudo(), _check_balanced_server() theo currency.rounding.
-- Chan sua/xoa ban ghi posted: write() chan sua truong khoa va ha trang thai duyet; unlink() chan xoa posted, submitted, approved.
+
+## ACC-FR-01: Thiết kế mở rộng account.move / account.move.line & vòng đời bút toán
+
+### 1. Đối chiếu thực tế Odoo 19.0
+
+- **Model gốc:** `account.move` (Journal Entry), `account.move.line` (Journal Item)
+- **Nguyên tắc:** Không ghi đè `state` core của Odoo; không tạo bảng song song thay thế chứng từ native.
+- **XML ID tham chiếu:**
+  - Form view `account.move`- "account.view_move_form"
+  - List/Tree view: account.move.list - "account.view_move_tree"
+- **Các field native quan trọng đã đối chiếu:**
+  - `account.move`: `state` (Selection: `draft`, `posted`, `cancel`), `name`, `date`, `journal_id`, `company_id`, `currency_id`, `line_ids`, `reversed_entry_id`
+  - `account.move.line`: `move_id`, `account_id`, `debit`, `credit`, `balance`, `amount_currency`, `currency_id`, `date`
+
+### 2. Thiết kế field mở rộng (trên `account.move`):
+
+| Field Name                 | Type                        | Mô tả & Ràng buộc                                                                                                                                                                                                              |
+| :------------------------- | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `x_review_state`         | Selection                   | Trạng thái duyệt riêng (`draft`, `submitted`, `approved`, `rejected`), chạy song song với `state` core.                                                                                                            |
+| `x_approved_by`          | Many2one (`res.users`)    | Người duyệt bút toán (readonly, tracking).                                                                                                                                                                                    |
+| `x_snapshot_version`     | Integer                     | Mặc định `1`. Tăng version mỗi khi gửi duyệt lại / kiểm soát đồng thời (optimistic lock).                                                                                                                           |
+| `x_adjustment_origin_id` | Many2one (`account.move`) | Liên kết bút toán điều chỉnh mới về bút toán gốc đã `posted`<br />Đề xuất dùng mới hoặc tái sử dụng reversed_entry_id của Odoo để liên kết bút toán điều chỉnh về bút toán gốc đã posted. |
+
+### 3. Sơ đồ chuyển trạng thái (Song song `state` core vs `x_review_state`):
+
+- **Tạo nháp:** `state = draft` | `x_review_state = draft`
+- **Gửi duyệt:** `state = draft` | `x_review_state = submitted` (kiểm tra Nợ/Có cân đối + kỳ chưa khóa)
+- **Từ chối:** `state = draft` | `x_review_state = rejected` -> sửa lại -> quay về `draft` (tăng `x_snapshot_version`)
+- **Duyệt & Ghi sổ:** `x_review_state = approved` + gọi `action_post()` -> `state = posted` (trong 1 transaction, khóa dòng chống 2 request duyệt trùng)
+- **Điều chỉnh sau ghi sổ:** Cấm sửa/xóa bản `posted`; tạo bút toán mới liên kết về bản gốc qua `x_adjustment_origin_id` / `reversed_entry_id`
+
+### 4. Ràng buộc tầng server & kiểm soát đồng thời (theo ACC-AC-01):
+
+- **Cân đối Nợ/Có:** Kiểm tra tổng `debit == credit` theo `currency.rounding` ở tầng server khi gửi duyệt/ghi sổ; lệch `0.01` vượt tolerance bị chặn (`UserError`), không chỉ chặn ở `onchange` UI.
+- **Idempotency & đồng thời:** Khóa dòng bản ghi (`SELECT ... FOR UPDATE`) và kiểm tra `x_snapshot_version` khi duyệt. Hai request duyệt cùng lúc chỉ 1 request ghi sổ và cấp số bút toán thành công trong cùng 1 transaction.
+- **Bảo vệ bản đã ghi sổ:** Chặn `write()`/`unlink()` trực tiếp trên bản `state = posted`; điều chỉnh phải tạo bút toán mới có liên kết bản gốc.
+- **Khóa kỳ (`locked`):** Chặn tạo mới/sửa ngày/ghi sổ vào kỳ kế toán đã khóa.
+- Chặn người lập tự duyệt chứng từ của mình: (VD: create_uid != x_approved_by)

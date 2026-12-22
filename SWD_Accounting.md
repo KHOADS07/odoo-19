@@ -35,6 +35,22 @@
 | Target tương lai       | `actual_inflow`, `actual_outflow`, `closing_balance`                       | `float`                     | Tổng thu, chi và số dư thực tế các tuần t+1 ... t+12               |
 | Phân tách kiểm thử   | `rolling_fold`                                                                 | `int (0..3)`                | Nhãn 3 rolling-origin folds trong `cashflow_train.csv`                  |
 
+## 3. Dịch vụ Trích xuất Snapshot Sổ cái từ Odoo 19 (`PM-23` / `FR-01 AI`)
+
+- **Truy vết:** `ACC-FR-01` → `ACC-AI-01` (`custom_addons/erp_accounting_student/models/ai_data_extractor.py`).
+- **Odoo Service:** `erp.accounting.ai.extractor.extract_open_ledger_candidates(company_id, cutoff_date, account_types=None)`.
+- **Bảo mật & Chống Leakage:** Kiểm tra quyền đọc thực tế của user gọi hàm (`MoveLine.check_access('read')`, không dùng `sudo()`), cô lập theo `company_id`, chỉ lấy bút toán đã ghi sổ (`parent_state = 'posted'`), chưa đối soát (`reconciled = False`, `amount_residual != 0.0`) và có ngày hạch toán `date <= cutoff_date`.
+- **Khóa phiên bản Snapshot:** Sắp xếp xác định (`date asc, id asc`) và sinh mã băm **SHA-256** (`source_hash`) trên toàn bộ danh sách `candidates`.
+
+| Nhóm trường           | Tên cột / Khóa JSON                                                                           | Kiểu dữ liệu                           | Mô tả & Ràng buộc                                                                                                       |
+| :----------------------- | :----------------------------------------------------------------------------------------------- | :---------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| Metadata gói tin        | `schema_version`, `task`, `company_id`, `cutoff_date`, `record_count`, `source_hash` | `string`, `int`, `date`, `string` | Phiên bản schema (`1.0.0`), mã công ty, mốc khóa sổ và mã băm SHA-256 toàn vẹn                                |
+| Định danh bút toán   | `ledger_id`, `move_id`, `move_name`, `company_id`                                        | `int`, `string`                       | ID dòng bút toán (`account.move.line`), ID và số hiệu chứng từ (`account.move`)                                 |
+| Thời gian & Tài khoản | `ledger_date`, `account_code`, `account_type`                                              | `date`, `string`                      | Ngày ghi sổ (`<= cutoff_date`), mã và nhóm tài khoản (`asset_cash`, `asset_receivable`, `liability_payable`) |
+| Đối tác & Giá trị   | `partner_id`, `partner_name`, `currency`, `debit`, `credit`, `amount_residual`       | `int`, `string`, `float`            | Thông tin đối tác, loại tiền tệ, số phát sinh Nợ/Có và số dư mở chưa đối soát                            |
+| Diễn giải & Audit      | `description`, `write_date`                                                                  | `string`, `datetime`                  | Diễn giải gộp từ chứng từ/dòng bút toán và dấu vết cập nhật cuối cùng                                       |
+
+
 ## ACC-FR-01: Thiết kế mở rộng account.move / account.move.line & vòng đời bút toán
 
 ### 1. Đối chiếu thực tế Odoo 19.0

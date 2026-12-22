@@ -1,3 +1,58 @@
+# TV3_SWD — Đặc tả Phân quyền Security (G0) & UI/ACL (`ACC-FR-01`)
+
+- **Phạm vi:** Thiết kế nhóm quyền, Record Rules (`security/`) và giao diện kế thừa `account.move` (`views/account_move_views.xml`) cho module `erp_accounting_student` (không sửa core Odoo).
+- **Truy vết:** `PM-16` (Security G0) & `PM-21` (`ACC-FR-01` UI/ACL), đồng bộ tên kỹ thuật với `custom_addons/erp_accounting_student/models/account_move.py`.
+
+---
+
+## 1. Ma trận phân quyền Security (G0 — `PM-16`)
+
+### 1.1. Danh sách nhóm quyền (`security/groups.xml`)
+
+| Tên vai trò | XML ID | Mô tả & Phạm vi |
+| :--- | :--- | :--- |
+| Sinh viên / Nền tảng | `erp_accounting_student.group_student` | Nhóm nền tảng để hiển thị các trường/giao diện mở rộng của module |
+| Kế toán viên (KTV) | `erp_accounting_student.group_accounting_staff` | Lập, sửa, xóa và gửi duyệt bút toán nháp; xem bút toán `posted` để tạo điều chỉnh |
+| Kế toán trưởng (KTT) | `erp_accounting_student.group_accounting_manager` | Duyệt & ghi sổ, từ chối duyệt bút toán chờ duyệt; tạo bút toán điều chỉnh |
+| Kiểm soát viên (KSV) | `erp_accounting_student.group_accounting_auditor` | Chỉ đọc chứng từ kế toán để kiểm tra/đối soát, không được thêm/sửa/xóa |
+
+### 1.2. Record Rules & Chặn truy cập tầng Server (`security/rules.xml`)
+
+Các quy tắc được thực thi ở tầng ORM/Server nên tự động chặn mọi truy cập trái quyền kể cả qua URL trực tiếp hoặc JSON-RPC/XML-RPC.
+
+| Mã Rule (`id`) | Nhóm áp dụng | `domain_force` | Quyền (`R / W / C / D`) | Mục đích |
+| :--- | :--- | :--- | :--- | :--- |
+| `rule_account_move_auditor_readonly` | `group_accounting_auditor` | `[(1, '=', 1)]` | `True / False / False / False` | KSV chỉ đọc trên `account.move` |
+| `rule_account_move_staff_read_all` | `group_accounting_staff` | `[('company_id', 'in', company_ids)]` | `True / False / False / False` | KTV đọc toàn bộ bút toán trong công ty (gồm cả `posted` để mở form tạo điều chỉnh) |
+| `rule_account_move_staff_draft_only` | `group_accounting_staff` | `[('state', '=', 'draft')]` | `False / True / True / True` | KTV chỉ được tạo/sửa/xóa bút toán nháp, chặn sửa/xóa bản `posted` |
+| `rule_account_move_multi_company` | Toàn bộ | `[('company_id', 'in', company_ids)]` | Mặc định theo model | Cô lập dữ liệu đa công ty (`multi-company`) |
+
+---
+
+## 2. Đặc tả Giao diện UI/ACL của `ACC-FR-01` (`PM-21`)
+
+- **File cài đặt:** `custom_addons/erp_accounting_student/views/account_move_views.xml`
+- **Cơ chế:** Kế thừa `account.view_move_form` trên model `account.move` bằng `xpath`, khai báo sau các file `security/` trong `__manifest__.py`.
+
+### 2.1. Trường hiển thị bổ sung
+
+| Tên trường | Vị trí hiển thị | Chế độ | Mô tả & Ràng buộc |
+| :--- | :--- | :--- | :--- |
+| `x_review_state` | `//header` (trước `state`) | `statusbar` | Hiển thị 4 trạng thái `draft,submitted,approved,rejected` (nhóm `group_student`) |
+| `x_approved_by` | `//sheet/group` | `readonly="1"` | Người phê duyệt bút toán (do backend gán khi duyệt) |
+| `x_adjustment_origin_id` | `//sheet/group` | `readonly="1"` | Liên kết về bút toán gốc khi tạo bút toán điều chỉnh |
+
+### 2.2. Các nút hành động trên Header
+
+| Nhãn nút | Hàm Python (`type="object"`) | Nhóm được phép (`groups`) | Điều kiện hiển thị (`invisible`) |
+| :--- | :--- | :--- | :--- |
+| `Gửi duyệt` | `action_submit_review` | KTV, KTT | `state != 'draft' or x_review_state != 'draft'` |
+| `Duyệt & Ghi sổ` | `action_approve_and_post` | Chỉ KTT | `state != 'draft' or x_review_state != 'submitted'` |
+| `Từ chối duyệt` | `action_reject_review` | Chỉ KTT | `state != 'draft' or x_review_state != 'submitted'` |
+| `Tạo bút toán điều chỉnh` | `action_create_adjustment_entry` | KTV, KTT | `state != 'posted'` |
+
+
+
 # TV4_SWD — Đặc tả Dữ liệu & Pipeline AI (`ACC-AI-01` & `ACC-AI-02`)
 
 - **Phạm vi:** Phân hệ AI nội bộ cho `erp_accounting_student` (không dùng API cloud bên thứ ba).

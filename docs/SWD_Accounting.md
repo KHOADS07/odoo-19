@@ -143,3 +143,44 @@ Các quy tắc được thực thi ở tầng ORM/Server nên tự động chặ
 - **Bảo vệ bản đã ghi sổ:** Chặn `write()`/`unlink()` trực tiếp trên bản `state = posted`; điều chỉnh phải tạo bút toán mới có liên kết bản gốc.
 - **Khóa kỳ (`locked`):** Chặn tạo mới/sửa ngày/ghi sổ vào kỳ kế toán đã khóa.
 - Chặn người lập tự duyệt chứng từ của mình: (VD: create_uid != x_approved_by)
+
+## SWD — Thiết kế chi tiết phân hệ Kế toán (Accounting)
+
+### [PM-15] [G0][Infra] Dựng hạ tầng Odoo 19 + Postgres 15 & khung module `erp_accounting_student`
+
+* **Metadata thẻ:**
+  * Jira Issue: `PM-15` (Parent: `PM-13 [Gate G0] Dựng hạ tầng, khung module & chốt policy`)
+  * Sprint: `PM Sprint 1` | Label: `SWD`
+  * Assignee: Khánh Phạm | Reporter: Đăng Khoa Phan
+  * Branch / PR nguồn: `feat/PM-15-module-skeleton` (PR `#1`)
+  * Trạng thái: Done (install & upgrade không lỗi trên Odoo 19.0)
+
+#### 1. Phạm vi & ranh giới kiến trúc (theo `REQUIREMENTS.md` & `README.md`)
+* **Baseline:** Odoo `19.0` + `PostgreSQL 15` (đặc tả ngày `16/12/2026`).
+* **Add-on custom:** `erp_accounting_student` (chỉ là khung hạ tầng/đặc tả; chưa thay thế việc chốt edition, model/field/state/XML ID thực tế hoặc hoàn tất 5 luồng `ACC-FR-01..05` & 2 luồng AI `ACC-AI-01..02`).
+* **Dependencies public:** `account` (cùng `base` ở manifest khung theo `CUSTOMIZATION.md` Mục 2).
+* **Đối tượng native dự kiến:** `account.move`, `account.move.line` (không tạo bản shadow của chứng từ native; không tự tuyên bố đủ kế toán/thuế chỉ vì cài `account`).
+* **Chính sách G0 bắt buộc xác nhận trước khi mở rộng nghiệp vụ:** sơ đồ tài khoản, chuẩn kế toán/thuế, hạn mức & tách người lập–duyệt, precision/tolerance, quyền mở lại kỳ.
+
+#### 2. Hạ tầng triển khai (`compose.yaml`)
+* **Service `web` / Odoo:** `19.0`, mount `./custom_addons` chứa `erp_accounting_student`.
+* **Service `db` / PostgreSQL:** `15`, lưu trữ dữ liệu & filestore tách biệt, tránh giữ lock thư mục khi chuyển nhánh/đồng bộ.
+* **Nguyên tắc vận hành & bảo mật:** không đưa mật khẩu/token/khóa vào repo hay bản xuất; kiểm tra quyền tại máy chủ; các tác vụ nền/AI không gọi API cloud ngoài để thay phần tự huấn luyện.
+
+#### 3. Cấu trúc khung module (`custom_addons/erp_accounting_student/`)
+* **Manifest (`__manifest__.py`):**
+  * `'version'`: `'19.0.1.0.0'`
+  * `'license'`: `'LGPL-3'`
+  * `'depends'`: `['base', 'account']`
+* **Thứ tự nạp `data` (khớp `CUSTOMIZATION.md` Mục 2):**
+  1. `security/groups.xml` *(đối chiếu đường dẫn thực tế nếu đặt ở gốc/thư mục con)*
+  2. `security/ir.model.access.csv`
+  3. `security/rules.xml`
+  4. `views/...`
+
+#### 4. Truy vết yêu cầu & kiểm thử (DoD)
+* **Truy vết:** `PM-15` → `PM-13` → nền tảng G0 cho `ACC-FR-01..05` (`ACC-MF-01..05`) và ranh giới hạ tầng cho `ACC-AI-01..02` (`ACC-MF-06..07`).
+* **Checklist đã đạt:**
+  * [x] Dựng `compose.yaml` (Odoo 19.0 + PostgreSQL 15) và khung `custom_addons/erp_accounting_student/`.
+  * [x] `install` và `upgrade` module trên Odoo 19.0 không lỗi.
+  * [ ] Đối chiếu/cập nhật ngược tên field, XML ID, tham số model nếu phát sinh lệch trong PR triển khai tiếp theo.

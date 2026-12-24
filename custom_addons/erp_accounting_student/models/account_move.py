@@ -1,9 +1,8 @@
-﻿import hashlib
+import hashlib
 import json
-from odoo import _, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import float_compare
-
+from odoo import _, api, fields, models
 
 class AccountMove(models.Model):
     _inherit = "account.move"
@@ -59,6 +58,40 @@ class AccountMove(models.Model):
             "Khóa chống duyệt trùng đã tồn tại cho bút toán này.",
         ),
     ]
+
+    _WORKFLOW_PROTECTED_FIELDS = {
+        "x_review_state",
+        "x_snapshot_version",
+        "x_approved_by",
+        "review_snapshot_hash",
+        "review_snapshot_data",
+        "approval_idempotency_key",
+        "review_hold_reason",
+        "x_adjustment_origin_id",
+    }
+
+    def _is_accounting_staff(self):
+        return self.env.user.has_group(
+            "erp_accounting_student.group_accounting_staff"
+        )
+
+    def _is_accounting_manager(self):
+        return self.env.user.has_group(
+            "erp_accounting_student.group_accounting_manager"
+        )
+
+    def _check_is_accounting_staff(self):
+        if not self.env.user.has_group(
+            "erp_accounting_student.group_accounting_staff"
+        ):
+            raise AccessError(_("Bạn không có quyền thực hiện chức năng này."))
+
+    def _check_is_accounting_manager(self):
+        if not self.env.user.has_group(
+            "erp_accounting_student.group_accounting_manager"
+        ):
+            raise AccessError(_("Chỉ Kế toán trưởng mới được thực hiện chức năng này."))
+
 
     def _build_snapshot(self):
         self.ensure_one()
@@ -120,6 +153,7 @@ class AccountMove(models.Model):
                 raise UserError(_("Kỳ kế toán đã khóa; bút toán được giữ chờ xử lý."))
 
     def action_submit_review(self):
+        self._check_is_accounting_staff()
         for move in self:
             if move.state != "draft" or move.x_review_state not in ("draft", "rejected"):
                 raise UserError(_("Chỉ có thể gửi duyệt bút toán nháp hoặc bị từ chối."))
@@ -131,7 +165,7 @@ class AccountMove(models.Model):
                 if move.review_snapshot_hash
                 else max(move.x_snapshot_version, 1)
             )
-            move.write(
+            move._workflow_write(
                 {
                     "x_review_state": "submitted",
                     "x_snapshot_version": next_version,
@@ -142,6 +176,7 @@ class AccountMove(models.Model):
             )
 
     def action_approve_and_post(self):
+        self._check_is_accounting_manager()
         for move in self:
             self.env.cr.execute(
                 "SELECT id FROM account_move WHERE id = %s FOR UPDATE",
@@ -168,7 +203,7 @@ class AccountMove(models.Model):
                 continue
 
             super(AccountMove, move).action_post()
-            move.write(
+            move._workflow_write(
                 {
                     "x_review_state": "approved",
                     "x_approved_by": self.env.user.id,
@@ -178,12 +213,13 @@ class AccountMove(models.Model):
             )
 
     def action_reject_review(self):
+        self._check_is_accounting_manager()
         for move in self:
             if move.state == "posted":
                 raise UserError(_("Không thể từ chối bút toán đã ghi sổ."))
             if move.x_review_state != "submitted":
                 raise UserError(_("Chỉ có thể từ chối bút toán đang Chờ duyệt."))
-            move.write(
+            move._workflow_write(
                 {
                     "x_review_state": "rejected",
                     "x_approved_by": False,
@@ -191,14 +227,28 @@ class AccountMove(models.Model):
             )
 
     def action_reopen_draft(self):
+        is_manager = self.env.user.has_group(
+            "erp_accounting_student.group_accounting_manager"
+        )
+
+        is_staff = self.env.user.has_group(
+            "erp_accounting_student.group_accounting_staff"
+        )
+
+        if not is_manager and not is_staff:
+            raise AccessError(_("Bạn không có quyền mở lại chứng từ."))
+        
         for move in self:
+            if not is_manager and move.create_uid != self.env.user:
+                raise AccessError(_("Bạn chỉ được mở lại chứng từ do mình tạo."))
             if move.state == "posted":
                 raise UserError(_("Không thể đưa bút toán đã ghi sổ về Nháp."))
             if move.x_review_state != "rejected":
                 raise UserError(_("Chỉ có thể chuyển về Nháp từ trạng thái Từ chối duyệt."))
-            move.write({"x_review_state": "draft"})
+            move._workflow_write({"x_review_state": "draft"})
 
     def action_create_adjustment_entry(self):
+        self._check_is_accounting_staff()
         self.ensure_one()
         if self.state != "posted":
             raise UserError(_("Chỉ có thể tạo bút toán điều chỉnh cho bút toán đã ghi sổ."))
@@ -216,7 +266,7 @@ class AccountMove(models.Model):
             )
             for line in self.line_ids
         ]
-        adj_move = self.create(
+        adj_move = self._workflow_create(
             {
                 "move_type": self.move_type,
                 "journal_id": self.journal_id.id,
@@ -235,22 +285,34 @@ class AccountMove(models.Model):
         }
 
     def write(self, vals):
-        protected = {"line_ids", "move_type", "journal_id", "date", "currency_id", "partner_id"}
+        forbidden_fields = self._WORKFLOW_PROTECTED_FIELDS.intersection(
+            vals.keys()
+        )
+
+        if forbidden_fields:
+            raise AccessError(
+                _("Không được phép trực tiếp thay đổi các trường quản lý workflow.")
+            )
+
+        protected = {
+            "line_ids",
+            "move_type",
+            "journal_id",
+            "date",
+            "currency_id",
+            "partner_id",
+        }
+
         for move in self:
             if move.state == "posted" and protected.intersection(vals.keys()):
                 raise UserError(
                     _(
-                        "Không thể sửa trực tiếp bút toán đã ghi sổ; hãy tạo bút toán điều chỉnh."
+                        "Không thể sửa trực tiếp bút toán đã ghi sổ; "
+                        "hãy tạo bút toán điều chỉnh."
                     )
                 )
-        res = super().write(vals)
-        if "x_review_state" in vals and vals["x_review_state"] != "approved":
-            for move in self:
-                if move.state == "posted":
-                    raise UserError(
-                        _("Không thể hạ trạng thái duyệt của bút toán đã ghi sổ.")
-                    )
-        return res
+
+        return super().write(vals)
 
     def unlink(self):
         for move in self:
@@ -259,3 +321,28 @@ class AccountMove(models.Model):
                     _("Không thể xóa bút toán đã ghi sổ hoặc đang trong luồng duyệt.")
                 )
         return super().unlink()
+
+
+    def _workflow_write(self, vals):
+        """Chỉ dùng nội bộ trong các nghiệp vụ workflow."""
+        return super(AccountMove, self).write(vals)
+
+
+    @api.model
+    def _workflow_create(self, vals):
+        """Tạo chứng từ với dữ liệu workflow do backend kiểm soát."""
+        return super(AccountMove, self).create(vals)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            forbidden_fields = self._WORKFLOW_PROTECTED_FIELDS.intersection(
+                vals.keys()
+            )
+
+            if forbidden_fields:
+                raise AccessError(
+                    _("Không được phép tự thiết lập các trường quản lý workflow.")
+                )
+
+        return super().create(vals_list)

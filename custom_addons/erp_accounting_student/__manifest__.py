@@ -1,4 +1,4 @@
-﻿{
+{
     "name": "ERP Accounting Student",
     "version": "19.0.1.0.0",
     "category": "Accounting",
@@ -15,5 +15,5 @@
         "demo/demo_master_data.xml",
     ],
     "installable": True,
-    "application": False,
+    "application": True,
 }

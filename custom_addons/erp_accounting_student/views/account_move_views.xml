@@ -13,7 +13,7 @@
                         type="object"
                         class="btn-primary"
                         groups="erp_accounting_student.group_accounting_staff,erp_accounting_student.group_accounting_manager"
-                        invisible="state != 'draft' or x_review_state != 'draft'"/>
+                        invisible="state != 'draft' or x_review_state not in ('draft', 'rejected')"/>
 
                 <!-- Duyệt & Ghi sổ: chỉ KTT thấy khi chờ duyệt -->
                 <button name="action_approve_and_post"

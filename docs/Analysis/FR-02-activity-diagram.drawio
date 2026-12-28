@@ -1,0 +1,117 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="acc-mf-02" name="ACC-MF-02">
+    <mxGraphModel dx="1783" dy="1070" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="lane_acc" parent="1" style="swimlane;startSize=32;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Kế toán viên" vertex="1">
+          <mxGeometry height="710" width="360" x="40" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" parent="lane_acc" style="ellipse;fillColor=#1f2937;fontColor=#ffffff;strokeColor=#1f2937;" value="Bắt đầu: Yêu cầu hạch toán hóa đơn" vertex="1">
+          <mxGeometry height="42" width="220" x="70" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" parent="lane_acc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" value="Kiểm tra hóa đơn hợp lệ &amp; đối tượng/kỳ mở" vertex="1">
+          <mxGeometry height="50" width="240" x="60" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" parent="lane_acc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" value="Chọn sơ đồ tài khoản &amp; kiểm tra thuế/tiền tệ" vertex="1">
+          <mxGeometry height="50" width="240" x="60" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" parent="lane_acc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" value="Gửi duyệt hạch toán công nợ" vertex="1">
+          <mxGeometry height="46" width="240" x="60" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="a_dup" parent="lane_acc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" value="Nhận mã công nợ đã có" vertex="1">
+          <mxGeometry height="46" width="240" x="60" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="a_adj" parent="lane_acc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Lập bút toán điều chỉnh" vertex="1">
+          <mxGeometry height="46" width="240" x="60" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="a_hold" parent="lane_acc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Treo chờ xử lý (không suy đoán)" vertex="1">
+          <mxGeometry height="46" width="240" x="60" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" parent="lane_acc" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="Nhận mã hạch toán &amp; kết thúc" vertex="1">
+          <mxGeometry height="42" width="240" x="60" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="lane_odoo" parent="1" style="swimlane;startSize=32;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" value="Hệ thống Odoo" vertex="1">
+          <mxGeometry height="720" width="520" x="470" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="o1" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" value="Nhận (source_invoice_id, version)" vertex="1">
+          <mxGeometry height="50" width="280" x="120" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="o2" parent="lane_odoo" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Trùng (source_invoice_id, version)?" vertex="1">
+          <mxGeometry height="78" width="260" x="130" y="205" as="geometry" />
+        </mxCell>
+        <mxCell id="o3" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" value="Trả mã công nợ đã có" vertex="1">
+          <mxGeometry height="46" width="220" x="50" y="337" as="geometry" />
+        </mxCell>
+        <mxCell id="o4" parent="lane_odoo" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Hóa đơn đã ghi sổ &amp; bị yêu cầu sửa?" vertex="1">
+          <mxGeometry height="72" width="180" x="330" y="283" as="geometry" />
+        </mxCell>
+        <mxCell id="o5" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Chặn sửa trực tiếp &amp; điều chỉnh" vertex="1">
+          <mxGeometry height="46" width="220" x="25" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="o6" parent="lane_odoo" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Đủ tài khoản &amp; kỳ đang mở?" vertex="1">
+          <mxGeometry height="72" width="260" x="130" y="535" as="geometry" />
+        </mxCell>
+        <mxCell id="o7" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Treo chờ xử lý" vertex="1">
+          <mxGeometry height="42" width="180" x="25" y="625" as="geometry" />
+        </mxCell>
+        <mxCell id="o8" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="Duyệt, sinh bút toán &amp; trả mã" vertex="1">
+          <mxGeometry height="42" width="240" x="270" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="lane_odoo" source="o2" style="opacity=100;" target="o3" value="Có">
+          <mxGeometry relative="1" x="-0.2371" y="10" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="a1" target="a2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="a2" target="a3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="a3" target="a4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="a4" target="o1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="o1" target="o2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="o3" target="a_dup">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="o2" target="o4" value="Không">
+          <mxGeometry relative="1" x="-0.0256" y="15" as="geometry">
+            <mxPoint y="1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="o4" target="o5" value="Có">
+          <mxGeometry relative="1" x="0.0323" y="20" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="o5" target="a_adj">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="o4" target="o6" value="Không">
+          <mxGeometry relative="1" x="-0.0429" y="20" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="o6" target="o7" value="Không">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="o7" target="a_hold">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="o6" target="o8" value="Có">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" edge="1" parent="1" source="o8" target="a5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

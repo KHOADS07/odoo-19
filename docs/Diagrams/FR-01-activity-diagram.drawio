@@ -1,0 +1,151 @@
+<mxfile host="65bd71144e">
+    <diagram id="acc-mf-01" name="ACC-MF-01">
+        <mxGraphModel dx="1765" dy="1055" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="1100" background="light-dark(#FFFFFF,#121212)" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="lane_staff" parent="1" style="swimlane;startSize=34;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=13;" value="Kế toán viên (Accountant)" vertex="1">
+                    <mxGeometry height="1010" width="330" x="30" y="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="s_start" parent="lane_staff" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1f2937;fontColor=#ffffff;strokeColor=#1f2937;" value="Bắt đầu: Lập bút toán thủ công" vertex="1">
+                    <mxGeometry height="44" width="220" x="55" y="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="s_draft" parent="lane_staff" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" value="Tạo bút toán nháp (create)&#xa;Nhập kỳ, journal, dòng Nợ/Có&#xa;(state=&#39;draft&#39;, x_review_state=&#39;draft&#39;)" vertex="1">
+                    <mxGeometry height="64" width="240" x="45" y="130" as="geometry"/>
+                </mxCell>
+                <mxCell id="s_submit" parent="lane_staff" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontStyle=1;" value="Nhấn &quot;Gửi duyệt&quot;&#xa;(action_submit_review)" vertex="1">
+                    <mxGeometry height="48" width="220" x="55" y="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="s_fix_bal" parent="lane_staff" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Sửa lại dòng Nợ/Có&#xa;khi lệch cân đối" vertex="1">
+                    <mxGeometry height="46" width="220" x="55" y="370" as="geometry"/>
+                </mxCell>
+                <mxCell id="s_rejected" parent="lane_staff" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Nhận trạng thái Từ chối (rejected)&#xa;Chỉnh sửa và Gửi duyệt lại" vertex="1">
+                    <mxGeometry height="54" width="240" x="45" y="555" as="geometry"/>
+                </mxCell>
+                <mxCell id="s_adj" parent="lane_staff" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" value="Nhấn &quot;Tạo bút toán điều chỉnh&quot;&#xa;(action_create_adjustment_entry)" vertex="1">
+                    <mxGeometry height="52" width="240" x="45" y="835" as="geometry"/>
+                </mxCell>
+                <mxCell id="s_end" parent="lane_staff" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" value="Kết thúc: Bút toán đã ghi sổ / điều chỉnh" vertex="1">
+                    <mxGeometry height="46" width="240" x="45" y="930" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane_odoo" parent="1" style="swimlane;startSize=34;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;" value="Hệ thống Odoo (models/account_move.py)" vertex="1">
+                    <mxGeometry height="1010" width="510" x="390" y="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_chk_staff" parent="lane_odoo" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Quyền Staff &amp; trạng thái&#xa;draft / rejected?" vertex="1">
+                    <mxGeometry height="72" width="230" x="135" y="130" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_err_staff" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Chặn &amp; báo AccessError / UserError" vertex="1">
+                    <mxGeometry height="44" width="190" x="25" y="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_chk_period1" parent="lane_odoo" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Kỳ kế toán còn mở?&#xa;(_check_period_open)" vertex="1">
+                    <mxGeometry height="70" width="210" x="265" y="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_err_period" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Treo chờ xử lý (UserError)&#xa;Không tự mở khóa kỳ" vertex="1">
+                    <mxGeometry height="48" width="190" x="25" y="305" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_chk_bal" parent="lane_odoo" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Tổng Nợ = Tổng Có?&#xa;(_check_balanced_server, tol 0.01)" vertex="1">
+                    <mxGeometry height="76" width="230" x="255" y="325" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_snap" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" value="Sinh snapshot JSON + SHA-256 (_build_snapshot)&#xa;Tăng x_snapshot_version, chuyển x_review_state=&#39;submitted&#39;" vertex="1">
+                    <mxGeometry height="54" width="330" x="105" y="435" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_reject" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="action_reject_review():&#xa;Chuyển x_review_state=&#39;rejected&#39;, xóa x_approved_by" vertex="1">
+                    <mxGeometry height="50" width="280" x="30" y="555" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_chk_mgr" parent="lane_odoo" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="FOR UPDATE + Quyền Manager&#xa;+ Maker–Checker (create_uid != user)&#xa;+ Khớp snapshot_hash &amp; kỳ mở?" vertex="1">
+                    <mxGeometry height="96" width="310" x="105" y="635" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_err_mgr" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Từ chối duyệt (UserError / AccessError)&#xa;Giữ nguyên trạng thái" vertex="1">
+                    <mxGeometry height="48" width="210" x="20" y="750" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_post" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" value="Kiểm tra approval_idempotency_key&#xa;Gọi super().action_post(), cấp số bút toán&#xa;Gán x_review_state=&#39;approved&#39; &amp; x_approved_by" vertex="1">
+                    <mxGeometry height="66" width="250" x="245" y="755" as="geometry"/>
+                </mxCell>
+                <mxCell id="o_adj" parent="lane_odoo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" value="Chặn sửa/xóa trực tiếp bản posted&#xa;Sinh bút toán đảo Nợ/Có nháp&#xa;(x_adjustment_origin_id = self.id)" vertex="1">
+                    <mxGeometry height="60" width="270" x="125" y="855" as="geometry"/>
+                </mxCell>
+                <mxCell id="lane_mgr" parent="1" style="swimlane;startSize=34;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;fontSize=13;" value="Kế toán trưởng (Approver)" vertex="1">
+                    <mxGeometry height="1010" width="320" x="930" y="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="m_review" parent="lane_mgr" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;" value="Xem xét chứng từ Chờ duyệt&#xa;(x_review_state=&#39;submitted&#39;)" vertex="1">
+                    <mxGeometry height="50" width="230" x="45" y="438" as="geometry"/>
+                </mxCell>
+                <mxCell id="m_decide" parent="lane_mgr" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="Quyết định phê duyệt?" vertex="1">
+                    <mxGeometry height="72" width="190" x="65" y="535" as="geometry"/>
+                </mxCell>
+                <mxCell id="m_approve" parent="lane_mgr" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;fontStyle=1;" value="Nhấn &quot;Duyệt &amp; Ghi sổ&quot;&#xa;(action_approve_and_post)" vertex="1">
+                    <mxGeometry height="50" width="230" x="45" y="655" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" edge="1" parent="1" source="s_start" target="s_draft">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" edge="1" parent="1" source="s_draft" target="s_submit">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" edge="1" parent="1" source="s_submit" target="o_chk_staff">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" edge="1" parent="1" source="o_chk_staff" target="o_err_staff" value="Không">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5" edge="1" parent="1" source="o_chk_staff" target="o_chk_period1" value="Có">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" edge="1" parent="1" source="o_chk_period1" target="o_err_period" value="Khóa">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e7" edge="1" parent="1" source="o_chk_period1" target="o_chk_bal" value="Mở">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e8" edge="1" parent="1" source="o_chk_bal" target="s_fix_bal" value="Không">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e9" edge="1" parent="1" source="s_fix_bal" target="s_draft">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e10" edge="1" parent="1" source="o_chk_bal" target="o_snap" value="Có">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e11" edge="1" parent="1" source="o_snap" target="m_review">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e12" edge="1" parent="1" source="m_review" target="m_decide">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e13" edge="1" parent="1" source="m_decide" target="o_reject" value="Từ chối">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e14" edge="1" parent="1" source="o_reject" target="s_rejected">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e15" edge="1" parent="1" source="s_rejected" target="s_submit">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e16" edge="1" parent="1" source="m_decide" target="m_approve" value="Duyệt">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e17" edge="1" parent="1" source="m_approve" target="o_chk_mgr">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e18" edge="1" parent="1" source="o_chk_mgr" target="o_err_mgr" value="Không đạt">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e19" edge="1" parent="1" source="o_chk_mgr" target="o_post" value="Hợp lệ">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e20" edge="1" parent="1" source="o_post" target="s_end">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e21" edge="1" parent="1" source="o_post" target="s_adj" value="Cần điều chỉnh">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e22" edge="1" parent="1" source="s_adj" target="o_adj">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e23" edge="1" parent="1" source="o_adj" target="s_end">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

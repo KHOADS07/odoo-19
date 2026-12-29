@@ -5,8 +5,10 @@ import hashlib
 import io
 from datetime import datetime
 
+from psycopg2 import IntegrityError
+
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 
 class ErpBankReconciliation(models.Model):
@@ -153,7 +155,7 @@ class ErpBankReconciliation(models.Model):
             StatementLine.search([("company_id", "=", self.company_id.id)]).mapped("tx_key")
         )
 
-        to_create = []
+        created_count = 0
         skipped = 0
 
         for row in rows:
@@ -167,35 +169,36 @@ class ErpBankReconciliation(models.Model):
                 skipped += 1
                 continue
 
-            existing_keys.add(tx_key)
-            to_create.append(
-                {
-                    "reconciliation_id": self.id,
-                    "company_id": self.company_id.id,
-                    "currency_id": self.currency_id.id,
-                    "date": row["date"],
-                    "amount": row["amount"],
-                    "bank_ref": row.get("bank_ref") or False,
-                    "tx_key": tx_key,
-                    "description": row.get("description") or False,
-                    "partner_name": row.get("partner_name") or False,
-                    "match_state": "unmatched",
-                }
-            )
-
-        if to_create:
-            StatementLine.create(to_create)
+            vals_line = {
+                "reconciliation_id": self.id,
+                "company_id": self.company_id.id,
+                "currency_id": self.currency_id.id,
+                "date": row["date"],
+                "amount": row["amount"],
+                "bank_ref": row.get("bank_ref") or False,
+                "tx_key": tx_key,
+                "description": row.get("description") or False,
+                "partner_name": row.get("partner_name") or False,
+                "match_state": "unmatched",
+            }
+            try:
+                with self.env.cr.savepoint():
+                    StatementLine.create(vals_line)
+                existing_keys.add(tx_key)
+                created_count += 1
+            except IntegrityError:
+                skipped += 1
 
         vals = {
-            "imported_count": self.imported_count + len(to_create),
+            "imported_count": self.imported_count + created_count,
             "skipped_duplicate_count": self.skipped_duplicate_count + skipped,
         }
-        if self.state == "draft" and (to_create or self.line_ids):
+        if self.state == "draft" and (created_count or self.line_ids):
             vals["state"] = "in_progress"
         self.write(vals)
 
         return {
-            "imported": len(to_create),
+            "imported": created_count,
             "skipped": skipped,
         }
 
@@ -212,6 +215,13 @@ class ErpBankReconciliation(models.Model):
 
     def action_load_open_ledger_lines(self):
         self.ensure_one()
+        if not (
+            self.env.user.has_group("erp_accounting_student.group_accounting_staff")
+            or self.env.user.has_group("erp_accounting_student.group_accounting_manager")
+        ):
+            raise AccessError(
+                _("Chỉ Kế toán viên hoặc Kế toán trưởng mới có quyền tải danh sách bút toán mở.")
+            )
         MoveLine = self.env["account.move.line"]
         MoveLine.check_access("read")
         candidates = MoveLine.search(self._get_open_ledger_domain(), order="date asc, id asc")
@@ -271,10 +281,7 @@ class ErpBankStatementLine(models.Model):
     )
     note = fields.Text(string="Ghi chú")
 
-    _sql_constraints = [
-        (
-            "uniq_company_tx_key",
-            "unique(company_id, tx_key)",
-            "Dòng sao kê ngân hàng này đã được ghi nhận trước đó trong cùng công ty.",
-        ),
-    ]
+    _uniq_company_tx_key = models.Constraint(
+        "UNIQUE(company_id, tx_key)",
+        "Dòng sao kê ngân hàng này đã được ghi nhận trước đó trong cùng công ty.",
+    )

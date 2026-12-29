@@ -16,7 +16,6 @@
         <!-- Group 1: Kế toán viên (KTV) -->
         <record id="group_accounting_staff" model="res.groups">
             <field name="name">Kế toán viên</field>
-            <field name="category_id" ref="module_category_erp_accounting_student"/>
             <field name="implied_ids" eval="[(4, ref('group_student')), (4, ref('account.group_account_user'))]"/>
         </record>
 

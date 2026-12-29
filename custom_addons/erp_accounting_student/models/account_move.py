@@ -1,4 +1,4 @@
-import hashlib
+﻿import hashlib
 import json
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import float_compare
@@ -285,14 +285,15 @@ class AccountMove(models.Model):
         }
 
     def write(self, vals):
-        forbidden_fields = self._WORKFLOW_PROTECTED_FIELDS.intersection(
-            vals.keys()
-        )
-
-        if forbidden_fields:
-            raise AccessError(
-                _("Không được phép trực tiếp thay đổi các trường quản lý workflow.")
+        if not self.env.context.get("skip_workflow_guard"):
+            forbidden_fields = self._WORKFLOW_PROTECTED_FIELDS.intersection(
+                vals.keys()
             )
+
+            if forbidden_fields:
+                raise AccessError(
+                    _("Không được phép trực tiếp thay đổi các trường quản lý workflow.")
+                )
 
         protected = {
             "line_ids",
@@ -323,26 +324,38 @@ class AccountMove(models.Model):
         return super().unlink()
 
 
+    _WORKFLOW_DEFAULT_VALUES = {
+        "x_review_state": "draft",
+        "x_snapshot_version": 1,
+        "x_approved_by": False,
+        "review_snapshot_hash": False,
+        "review_snapshot_data": False,
+        "approval_idempotency_key": False,
+        "review_hold_reason": False,
+        "x_adjustment_origin_id": False,
+    }
+
     def _workflow_write(self, vals):
         """Chỉ dùng nội bộ trong các nghiệp vụ workflow."""
-        return super(AccountMove, self).write(vals)
-
+        return super(AccountMove, self.with_context(skip_workflow_guard=True)).write(vals)
 
     @api.model
     def _workflow_create(self, vals):
         """Tạo chứng từ với dữ liệu workflow do backend kiểm soát."""
-        return super(AccountMove, self).create(vals)
+        return super(AccountMove, self.with_context(skip_workflow_guard=True)).create(vals)
 
     @api.model_create_multi
     def create(self, vals_list):
-        for vals in vals_list:
-            forbidden_fields = self._WORKFLOW_PROTECTED_FIELDS.intersection(
-                vals.keys()
-            )
-
-            if forbidden_fields:
-                raise AccessError(
-                    _("Không được phép tự thiết lập các trường quản lý workflow.")
-                )
+        if not self.env.context.get("skip_workflow_guard"):
+            for vals in vals_list:
+                for field_name in list(vals.keys()):
+                    if field_name in self._WORKFLOW_PROTECTED_FIELDS:
+                        # Cho phép Web UI gửi kèm giá trị mặc định ban đầu khi tạo nháp
+                        if vals[field_name] == self._WORKFLOW_DEFAULT_VALUES.get(field_name):
+                            vals.pop(field_name)
+                        else:
+                            raise AccessError(
+                                _("Không được phép tự thiết lập các trường quản lý workflow.")
+                            )
 
         return super().create(vals_list)

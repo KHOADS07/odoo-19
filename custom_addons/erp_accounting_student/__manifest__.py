@@ -10,6 +10,7 @@
         "security/ir.model.access.csv",
         "security/rules.xml",
         "views/account_move_views.xml",
+        "views/account_payment_views.xml",
     ],
     "demo": [
         "demo/demo_master_data.xml",

@@ -1,4 +1,3 @@
-
 # ERP Accounting Student — Odoo 19
 
 ## 1. Giới thiệu
@@ -9,12 +8,14 @@ Nhóm sử dụng các model nghiệp vụ native của Odoo, đặc biệt là 
 
 ## 2. Mục tiêu dự án
 
-- Quản lý quy trình lập, kiểm tra, phê duyệt và ghi sổ bút toán.
-- Đảm bảo nguyên tắc cân bằng Nợ/Có.
-- Phân quyền giữa Kế toán viên, Kế toán trưởng và Kiểm soát viên.
-- Kiểm soát việc chỉnh sửa bút toán sau khi ghi sổ.
-- Hỗ trợ truy vết và tạo bút toán điều chỉnh.
-- Nghiên cứu hai chức năng AI: đối soát ngân hàng và dự báo dòng tiền.
+* Quản lý quy trình lập, kiểm tra, phê duyệt và ghi sổ bút toán (`ACC-FR-01`).
+* Đảm bảo nguyên tắc cân bằng Nợ/Có và kiểm soát chỉnh sửa bút toán sau khi ghi sổ.
+* Ghi nhận công nợ từ hóa đơn với cơ chế chống nhân đôi dữ liệu (`ACC-FR-02`).
+* Quản lý đề nghị và phê duyệt chi trả công nợ nhà cung cấp theo nguyên tắc Maker–Checker (`ACC-FR-03`).
+* Đối soát sao kê ngân hàng tự động phát hiện giao dịch trùng (`ACC-FR-04`).
+* Kiểm soát khóa kỳ kế toán và lập báo cáo tài chính nội bộ (`ACC-FR-05`).
+* Phân quyền chặt chẽ giữa Kế toán viên, Kế toán trưởng và Kiểm soát viên theo phạm vi đa công ty.
+* Nghiên cứu hai chức năng AI: xếp hạng phương án đối soát ngân hàng (`ACC-AI-01`) và dự báo dòng tiền (`ACC-AI-02`).
 
 ## 3. Công nghệ sử dụng
 
@@ -48,30 +49,54 @@ Nhóm sử dụng các model nghiệp vụ native của Odoo, đặc biệt là 
 
 ## 5. Các chức năng chính
 
-### 5.1. Quản lý và phê duyệt bút toán
+### 5.1. Quản lý và phê duyệt bút toán thủ công (`ACC-FR-01`)
 
-Nhóm mở rộng model `account.move` với các chức năng:
+Mở rộng model `account.move` với các chức năng:
 
-- Quản lý trạng thái duyệt.
-- Kiểm tra cân bằng Nợ/Có.
-- Gửi chứng từ chờ phê duyệt.
-- Phân tách người lập và người duyệt.
-- Ghi sổ sau khi được phê duyệt.
-- Lưu snapshot và mã SHA-256.
-- Ngăn chỉnh sửa hoặc xóa trực tiếp bút toán đã ghi sổ.
-- Tạo bút toán điều chỉnh có liên kết với bút toán gốc.
+* Quản lý trạng thái duyệt (`draft` $\rightarrow$ `submitted` $\rightarrow$ `approved` / `rejected`).
+* Kiểm tra cân bằng Nợ/Có ở tầng server và điều kiện kỳ kế toán mở.
+* Phân tách người lập và người duyệt (Maker–Checker), khóa dòng `SELECT ... FOR UPDATE` chống duyệt trùng.
+* Lưu snapshot và mã băm SHA-256; ngăn chỉnh sửa hoặc xóa trực tiếp bút toán đã ghi sổ (`posted`).
+* Tạo bút toán điều chỉnh có liên kết với bút toán gốc (`x_adjustment_origin_id`).
 
-### 5.2. Phân quyền người dùng
+### 5.2. Ghi nhận công nợ từ hóa đơn (`ACC-FR-02`)
 
-Hệ thống định nghĩa ba nhóm:
+Mở rộng model `account.move` (`account_move_invoice.py`):
+
+* Lưu vết nguồn hóa đơn và phiên bản (`x_source_invoice_id`, `x_source_invoice_version`) kèm ràng buộc duy nhất theo `company_id`.
+* Đảm bảo tính idempotent khi nhận lặp sự kiện hạch toán (trả về mã bút toán đã ghi nhận, không tạo trùng).
+
+### 5.3. Duyệt chi trả công nợ nhà cung cấp (`ACC-FR-03`)
+
+Mở rộng model `account.payment` (`account_payment.py`):
+
+* Liên kết hóa đơn mua hàng còn dư nợ mở trên TK 331 (`in_invoice`, trạng thái `posted`, chưa thanh toán đủ).
+* Kiểm soát số tiền chi không vượt dư nợ còn lại với sai số `0.01` (`float_compare`) và tách riêng luồng khoản trả trước (`x_is_prepayment`).
+* Quản lý trạng thái đề nghị chi (`draft`, `submitted`, `waiting_payment`, `approved`, `rejected`) và thông tin chứng từ/tài khoản chi (`111`/`112`).
+
+### 5.4. Đối soát sao kê ngân hàng (`ACC-FR-04`)
+
+Xây dựng bộ model `erp.bank.reconciliation` và `erp.bank.statement.line` (`bank_reconciliation.py`):
+
+* Nhập dữ liệu sao kê ngân hàng từ tệp CSV theo phiên/kỳ đối soát.
+* Tự động sinh khóa định danh SHA-256 (`tx_key`) kết hợp ràng buộc duy nhất theo chuẩn Odoo 19 (`models.Constraint`) và `savepoint()` để lọc bỏ giao dịch trùng lặp.
+* Truy vấn danh sách bút toán sổ cái mở (`account.move.line`) phục vụ đối chiếu công nợ.
+
+### 5.5. Khóa kỳ và lập báo cáo nội bộ (`ACC-FR-05`)
+
+* Đã hoàn thiện thiết kế quy trình (Activity Diagram) cho luồng khóa kỳ, mở lại kỳ có kiểm soát và chốt số liệu báo cáo nội bộ; phần hiện thực backend đang được triển khai.
+
+### 5.6. Phân quyền người dùng
+
+Hệ thống định nghĩa ba nhóm vai trò chính:
 
 1. Kế toán viên (`group_accounting_staff`).
 2. Kế toán trưởng (`group_accounting_manager`).
 3. Kiểm soát viên (`group_accounting_auditor`).
 
-Phân quyền được thiết kế theo vai trò và phạm vi công ty, áp dụng nguyên tắc Maker–Checker.
+Phân quyền được thiết kế theo vai trò và phạm vi từng công ty (`company_ids`), áp dụng nguyên tắc Maker–Checker và kiểm tra quyền trực tiếp ở tầng server.
 
-### 5.3. Nghiên cứu AI
+### 5.7. Nghiên cứu AI
 
 **ACC-AI-01 — Bank Reconciliation Ranking**
 
@@ -85,11 +110,12 @@ Hiện tại, pipeline dữ liệu đã được xây dựng bước đầu. Vi�
 
 ## 6. Tài liệu dự án
 
-- `docs/SWR_Accounting.md`: Đặc tả yêu cầu nghiệp vụ.
-- `docs/SWD_Accounting.md`: Đặc tả thiết kế phần mềm.
-- `docs/SWT_Accounting.md`: Kế hoạch kiểm thử.
-- `docs/Analysis/FR-01-activity-diagram.md`: Sơ đồ hoạt động lập và duyệt bút toán.
-- `docs/swp/Report_W1.md`: Báo cáo tiến độ tuần 1.
+* `docs/SWR_Accounting.md`: Đặc tả yêu cầu nghiệp vụ.
+* `docs/SWD_Accounting.md`: Đặc tả thiết kế phần mềm.
+* `docs/SWT_Accounting.md`: Kế hoạch kiểm thử.
+* `docs/Analysis/FR-01-activity-diagram.md` .. `FR-05-activity-diagram.md`: Sơ đồ hoạt động của 5 luồng nghiệp vụ kế toán.
+* `docs/swp/Report_W1.md`: Báo cáo tiến độ Sprint 1 — Tuần 1.
+* `docs/swp/Report_W2.md`: Báo cáo tiến độ Sprint 2 — Tuần 2.
 
 ## 7. Kiểm thử
 
@@ -102,6 +128,8 @@ Kết quả Pass/Fail cần được xác nhận bằng log thực thi trên mô
 
 ## 8. Trạng thái dự án
 
-Sprint 1 đã xây dựng nền tảng tài liệu, custom addon, quy trình duyệt bút toán, cấu hình security, dịch vụ trích xuất snapshot và pipeline dữ liệu AI ban đầu.
+**Sprint 1** đã xây dựng nền tảng tài liệu, custom addon, quy trình duyệt bút toán, cấu hình security, dịch vụ trích xuất snapshot và pipeline dữ liệu AI ban đầu.
 
 Các chức năng còn lại sẽ tiếp tục được phát triển, kiểm thử và tích hợp trong những sprint tiếp theo.
+
+**Sprint 2:** Hoàn thiện thiết kế Activity Diagram cho toàn bộ 5 luồng nghiệp vụ (`ACC-FR-01` đến `ACC-FR-05`) và hoàn thành các subtask phát triển cốt lõi giai đoạn 1 cho `ACC-FR-01`, `ACC-FR-02`, `ACC-FR-03`, `ACC-FR-04`.

@@ -31,6 +31,14 @@
                         groups="erp_accounting_student.group_accounting_manager"
                         invisible="state != 'draft' or x_review_state != 'submitted'"/>
 
+                <!-- Mở lại bản nháp: KTV & KTT thấy khi chứng từ bị từ chối -->
+                <button name= "action_reopen_draft"
+                        string= "Mở lại bản nháp"
+                        type = "object"
+                        class= "btn-secondary"
+                        groups= "erp_accounting_student.group_accounting_staff,erp_accounting_student.group_accounting_manager"
+                        invisible="state != 'draft' or x_review_state != 'rejected'"/>
+
                 <!-- Tạo bút toán điều chỉnh: KTV & KTT thấy khi đã ghi sổ -->
                 <button name="action_create_adjustment_entry"
                         string="Tạo bút toán điều chỉnh"
@@ -53,6 +61,8 @@
                 <group string="Thông tin kiểm soát &amp; điều chỉnh"
                        groups="erp_accounting_student.group_student">
                     <field name="x_approved_by" readonly="1"/>
+                    <field name="x_snapshot_version" readonly="1"/>
+                    <field name="review_hold_reason" readonly="1"/>
                     <field name="x_adjustment_origin_id" readonly="1"/>
                 </group>
             </xpath>
